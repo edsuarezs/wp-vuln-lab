@@ -1,0 +1,9 @@
+# terraform.tfvars — editar antes de aplicar
+# NUNCA subir a git
+
+do_token     = "TU_DO_TOKEN_AQUI"
+region       = "nyc1"
+droplet_size = "s-1vcpu-1gb"
+
+# Opcional: fingerprint de tu SSH key en DigitalOcean
+# ssh_key_fingerprint = "mi-ssh-key"

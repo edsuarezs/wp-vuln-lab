@@ -1,0 +1,37 @@
+<?php
+/**
+ * WordPress Lab — wp-config.php
+ * Generado por Ansible
+ */
+
+define( 'DB_NAME',     '{{ wp_db_name }}' );
+define( 'DB_USER',     '{{ wp_db_user }}' );
+define( 'DB_PASSWORD', '{{ wp_db_password }}' );
+define( 'DB_HOST',     'localhost' );
+define( 'DB_CHARSET',  'utf8' );
+define( 'DB_COLLATE',  '' );
+
+/**
+ * Salts — generadas para este lab
+ * En producción usar: https://api.wordpress.org/secret-key/1.1/salt/
+ */
+define( 'AUTH_KEY',         'lab-vuln-auth-key-{{ ansible_date_time.epoch }}' );
+define( 'SECURE_AUTH_KEY',  'lab-vuln-secure-auth-{{ ansible_date_time.epoch }}' );
+define( 'LOGGED_IN_KEY',    'lab-vuln-logged-in-{{ ansible_date_time.epoch }}' );
+define( 'NONCE_KEY',        'lab-vuln-nonce-{{ ansible_date_time.epoch }}' );
+define( 'AUTH_SALT',        'lab-vuln-auth-salt-{{ ansible_date_time.epoch }}' );
+define( 'SECURE_AUTH_SALT', 'lab-vuln-secure-salt-{{ ansible_date_time.epoch }}' );
+define( 'LOGGED_IN_SALT',   'lab-vuln-logged-salt-{{ ansible_date_time.epoch }}' );
+define( 'NONCE_SALT',       'lab-vuln-nonce-salt-{{ ansible_date_time.epoch }}' );
+
+$table_prefix = 'wp_';
+
+define( 'WP_DEBUG', false );
+
+/* That's all, stop editing! Happy publishing. */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    define( 'ABSPATH', __DIR__ . '/' );
+}
+
+require_once ABSPATH . 'wp-settings.php';

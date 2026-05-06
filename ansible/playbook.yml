@@ -1,0 +1,18 @@
+---
+###############################################################
+# WordPress Vulnerable Lab — Ansible Playbook
+#
+# USO:
+#   ansible-playbook -i inventory.ini playbook.yml
+#
+# Variables editables en group_vars/all.yml
+###############################################################
+
+- name: Configurar WordPress Vulnerable Lab
+  hosts: lab
+  become: true
+  vars_files:
+    - group_vars/all.yml
+
+  roles:
+    - wordpress-vuln

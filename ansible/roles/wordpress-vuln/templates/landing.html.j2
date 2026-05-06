@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desplegando en Viernes</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: #0B1220; color: #fff;
+  min-height: 100vh; display: flex;
+  align-items: center; justify-content: center;
+  padding: 2rem 1rem;
+}
+.page { max-width: 480px; width: 100%; }
+.hero {
+  text-align: center; padding: 2.5rem 1.5rem 2rem;
+  border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 16px; background: rgba(255,255,255,0.02);
+  margin-bottom: 12px; position: relative; overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+.logo-mark {
+  width: 64px; height: 64px; background: #2563EB;
+  border-radius: 16px; display: flex; align-items: center;
+  justify-content: center; margin: 0 auto 1rem;
+  font-size: 28px; font-weight: 700; color: #fff;
+}
+.brand-name { font-size: 22px; font-weight: 700; color: #fff; line-height: 1.2; margin-bottom: 6px; }
+.brand-name span { color: #2563EB; }
+.brand-sub { font-size: 10px; font-weight: 600; color: #38BDF8; letter-spacing: 0.12em; margin-bottom: 1.25rem; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; padding: 4px 12px;
+  border-radius: 20px; background: rgba(56,189,248,0.12);
+  color: #38BDF8; border: 0.5px solid rgba(56,189,248,0.3);
+}
+.pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #10B981; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.tags {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  padding: 1.25rem 1.5rem; border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 12px; background: rgba(255,255,255,0.02); margin-bottom: 12px;
+}
+.tag {
+  font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+  background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.4);
+  border: 0.5px solid rgba(255,255,255,0.1); letter-spacing: 0.06em;
+}
+.section-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.3); letter-spacing: 0.1em; text-align: center; margin-bottom: 10px; }
+.social-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.social-card {
+  background: rgba(255,255,255,0.04); border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 12px; padding: 1.1rem 0.75rem; text-align: center;
+  cursor: pointer; text-decoration: none; display: block;
+  transition: background 0.15s, border-color 0.15s;
+}
+.social-card:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); }
+.soc-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+.ig-icon { background: rgba(225,48,108,0.15); }
+.tt-icon { background: rgba(255,255,255,0.08); }
+.tw-icon { background: rgba(255,255,255,0.08); }
+.soc-name { font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 2px; }
+.soc-handle { font-size: 10px; color: rgba(255,255,255,0.3); }
+.quote {
+  padding: 1rem 1.25rem; background: rgba(37,99,235,0.1);
+  border: 0.5px solid rgba(37,99,235,0.25); border-radius: 12px;
+  border-left: 2px solid #2563EB; margin-bottom: 12px;
+}
+.quote p { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.85); line-height: 1.5; }
+.quote span { color: #38BDF8; }
+.footer {
+  padding: 1rem 1.5rem; border: 0.5px solid rgba(255,255,255,0.06);
+  border-radius: 12px; display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.footer-brand { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.25); }
+.footer-brand span { color: #2563EB; }
+.footer-tag { font-size: 10px; color: rgba(255,255,255,0.15); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hero">
+    <div class="logo-mark">&gt;_</div>
+    <div class="brand-name">DESPLEGANDO<br><span>EN VIERNES</span></div>
+    <div class="brand-sub">CLOUD &bull; SYSADMIN &bull; DEVOPS &bull; DEVSECOPS &bull; SRE</div>
+    <div class="pill"><div class="pill-dot"></div>Contenido activo</div>
+  </div>
+  <div class="tags">
+    <span class="tag">CLOUD</span><span class="tag">KUBERNETES</span>
+    <span class="tag">DEVOPS</span><span class="tag">TERRAFORM</span>
+    <span class="tag">DEVSECOPS</span><span class="tag">SRE</span>
+    <span class="tag">CI/CD</span><span class="tag">LINUX</span>
+  </div>
+  <div class="section-label">SÍGUENOS EN</div>
+  <div class="social-grid">
+    <a class="social-card" href="https://www.instagram.com/desplegandoenviernes/" target="_blank">
+      <div class="soc-icon ig-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="6" stroke="#E1306C" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" stroke="#E1306C" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1" fill="#E1306C"/></svg>
+      </div>
+      <div class="soc-name">Instagram</div>
+      <div class="soc-handle">@desplegandoenviernes</div>
+    </a>
+    <a class="social-card" href="https://www.tiktok.com/@desplegandoenviernes" target="_blank">
+      <div class="soc-icon tt-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="soc-name">TikTok</div>
+      <div class="soc-handle">@desplegandoenviernes</div>
+    </a>
+    <a class="social-card" href="https://twitter.com/desplegaviernes" target="_blank">
+      <div class="soc-icon tw-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 4l16 16M4 20L20 4" stroke="rgba(255,255,255,0.7)" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <div class="soc-name">Twitter / X</div>
+      <div class="soc-handle">@desplegaviernes</div>
+    </a>
+  </div>
+  <div class="quote">
+    <p><span>Código hoy, impacto mañana.</span><br>Automatiza. Asegura. Observa. Entrega valor.</p>
+  </div>
+  <div class="footer">
+    <div class="footer-brand">DESPLEGANDO <span>EN VIERNES</span></div>
+    <div class="footer-tag">desplegandoenviernes.com</div>
+  </div>
+</div>
+</body>
+</html>

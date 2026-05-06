@@ -1,0 +1,20 @@
+<VirtualHost *:80>
+    DocumentRoot /var/www/html
+
+    <Directory /var/www/html>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+        DirectoryIndex landing.html index.php index.html
+    </Directory>
+
+    Alias /wordpress {{ wp_path }}
+    <Directory {{ wp_path }}>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/wp_error.log
+    CustomLog ${APACHE_LOG_DIR}/wp_access.log combined
+</VirtualHost>

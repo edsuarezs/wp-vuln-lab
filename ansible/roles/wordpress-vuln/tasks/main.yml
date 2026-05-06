@@ -1,0 +1,277 @@
+---
+###############################################################
+# WordPress Vulnerable Lab — Role Tasks
+###############################################################
+
+# ── 1. Sistema base ──
+
+- name: Actualizar sistema
+  apt:
+    update_cache: yes
+    upgrade: dist
+    force_apt_get: yes
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+    NEEDRESTART_MODE: a
+
+- name: Instalar paquetes base
+  apt:
+    name:
+      - apache2
+      - mysql-server
+      - php8.1
+      - php8.1-mysql
+      - php8.1-curl
+      - php8.1-gd
+      - php8.1-mbstring
+      - php8.1-xml
+      - php8.1-zip
+      - libapache2-mod-php8.1
+      - unzip
+      - curl
+      - python3-pymysql
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+# ── 2. Apache ──
+
+- name: Habilitar mod_rewrite
+  apache2_module:
+    name: rewrite
+    state: present
+
+- name: Configurar VirtualHost de Apache
+  template:
+    src: wordpress.conf.j2
+    dest: /etc/apache2/sites-available/wordpress.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Habilitar sitio WordPress
+  command: a2ensite wordpress.conf
+  notify: restart apache
+
+- name: Deshabilitar sitio por defecto
+  command: a2dissite 000-default.conf
+  notify: restart apache
+  ignore_errors: yes
+
+- name: Eliminar index.html por defecto
+  file:
+    path: /var/www/html/index.html
+    state: absent
+
+# ── 3. MySQL ──
+
+- name: Iniciar y habilitar MySQL
+  systemd:
+    name: mysql
+    state: started
+    enabled: yes
+
+- name: Crear base de datos WordPress
+  mysql_db:
+    name: "{{ wp_db_name }}"
+    state: present
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+
+- name: Crear usuario MySQL
+  mysql_user:
+    name: "{{ wp_db_user }}"
+    password: "{{ wp_db_password }}"
+    priv: "{{ wp_db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+
+# ── 4. WordPress ──
+
+- name: Descargar WordPress
+  get_url:
+    url: "https://wordpress.org/{{ wp_version }}.zip"
+    dest: /tmp/wordpress.zip
+    mode: '0644'
+
+- name: Eliminar instalación previa
+  file:
+    path: "{{ wp_path }}"
+    state: absent
+
+- name: Descomprimir WordPress
+  unarchive:
+    src: /tmp/wordpress.zip
+    dest: /var/www/html/
+    remote_src: yes
+
+- name: Configurar wp-config.php
+  template:
+    src: wp-config.php.j2
+    dest: "{{ wp_path }}/wp-config.php"
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Configurar .htaccess
+  template:
+    src: htaccess.j2
+    dest: "{{ wp_path }}/.htaccess"
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Asignar permisos a WordPress
+  file:
+    path: "{{ wp_path }}"
+    owner: www-data
+    group: www-data
+    recurse: yes
+
+- name: Reiniciar Apache para aplicar config
+  systemd:
+    name: apache2
+    state: restarted
+
+# ── 5. WP-CLI ──
+
+- name: Descargar WP-CLI
+  get_url:
+    url: https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+    dest: /usr/local/bin/wp
+    mode: '0755'
+
+- name: Obtener IP pública del servidor
+  command: curl -s http://ifconfig.me
+  register: public_ip
+  changed_when: false
+
+- name: Instalar WordPress con WP-CLI
+  become_user: www-data
+  command: >
+    wp core install
+    --path={{ wp_path }}
+    --url="http://{{ public_ip.stdout }}/wordpress"
+    --title="WordPress Lab"
+    --admin_user="{{ wp_admin_user }}"
+    --admin_password="{{ wp_admin_password }}"
+    --admin_email="{{ wp_admin_email }}"
+    --skip-email
+  args:
+    creates: "{{ wp_path }}/wp-content/uploads"
+
+- name: Configurar URLs de WordPress en BD
+  become_user: www-data
+  command: >
+    wp option update {{ item.key }} "http://{{ public_ip.stdout }}/wordpress"
+    --path={{ wp_path }}
+  loop:
+    - { key: "siteurl" }
+    - { key: "home" }
+
+- name: Configurar permalinks
+  become_user: www-data
+  command: >
+    wp rewrite structure '/%postname%/'
+    --path={{ wp_path }}
+
+- name: Flush rewrite rules
+  become_user: www-data
+  command: >
+    wp rewrite flush --path={{ wp_path }}
+
+# ── 6. Plugins vulnerables ──
+
+- name: Descargar plugins vulnerables
+  get_url:
+    url: "{{ item.url }}"
+    dest: "/tmp/{{ item.name }}.zip"
+    mode: '0644'
+  loop: "{{ wp_vuln_plugins }}"
+
+- name: Descomprimir plugins
+  unarchive:
+    src: "/tmp/{{ item.name }}.zip"
+    dest: "{{ wp_path }}/wp-content/plugins/"
+    remote_src: yes
+  loop: "{{ wp_vuln_plugins }}"
+
+- name: Asignar permisos a plugins
+  file:
+    path: "{{ wp_path }}/wp-content/plugins"
+    owner: www-data
+    group: www-data
+    recurse: yes
+
+- name: Activar plugins vulnerables
+  become_user: www-data
+  command: >
+    wp plugin activate {{ item.name }}
+    --path={{ wp_path }}
+  loop: "{{ wp_vuln_plugins }}"
+  ignore_errors: yes
+
+# ── 7. Usuario vulnerable ──
+
+- name: Crear usuario student
+  become_user: www-data
+  command: >
+    wp user create {{ wp_student_user }} {{ wp_student_email }}
+    --role=subscriber
+    --user_pass={{ wp_student_password }}
+    --path={{ wp_path }}
+  ignore_errors: yes
+
+# ── 8. Flags CTF ──
+
+- name: Crear flag web
+  copy:
+    content: "{{ flag_web }}\n"
+    dest: "{{ wp_path }}/flag.txt"
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Crear flag root
+  copy:
+    content: "{{ flag_root }}\n"
+    dest: /root/root_flag.txt
+    owner: root
+    group: root
+    mode: '0600'
+
+# ── 9. Landing page ──
+
+- name: Copiar landing page
+  template:
+    src: landing.html.j2
+    dest: /var/www/html/landing.html
+    owner: www-data
+    group: www-data
+    mode: '0644'
+  when: landing_enabled
+
+# ── 10. Deshabilitar actualizaciones ──
+
+- name: Verificar si ya existen defines de updates
+  command: grep -c "AUTOMATIC_UPDATER_DISABLED" {{ wp_path }}/wp-config.php
+  register: updates_check
+  ignore_errors: yes
+  changed_when: false
+
+- name: Deshabilitar actualizaciones automáticas
+  blockinfile:
+    path: "{{ wp_path }}/wp-config.php"
+    block: |
+      define('AUTOMATIC_UPDATER_DISABLED', true);
+      define('WP_AUTO_UPDATE_CORE', false);
+      define('DISALLOW_FILE_EDIT', false);
+    marker: "/* {mark} ANSIBLE MANAGED - DISABLE UPDATES */"
+    insertbefore: "That's all, stop editing"
+  when: updates_check.rc != 0 or updates_check.stdout == "0"
+
+# ── 11. Restart final ──
+
+- name: Restart Apache final
+  systemd:
+    name: apache2
+    state: restarted

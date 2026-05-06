@@ -1,0 +1,35 @@
+---
+###############################################################
+# Variables del lab — editables
+###############################################################
+
+# WordPress
+wp_version: "latest"
+wp_path: "/var/www/html/wordpress"
+wp_db_name: "wordpress"
+wp_db_user: "wpuser"
+wp_db_password: "password123"
+wp_admin_user: "admin"
+wp_admin_password: "admin123"
+wp_admin_email: "admin@lab.local"
+
+# Usuario vulnerable para brute force
+wp_student_user: "student"
+wp_student_password: "12345"
+wp_student_email: "student@lab.local"
+
+# Plugins vulnerables
+wp_vuln_plugins:
+  - name: "simple-file-list"
+    version: "4.2.2"
+    url: "https://downloads.wordpress.org/plugin/simple-file-list.4.2.2.zip"
+  - name: "wp-gdpr-compliance"
+    version: "1.4.2"
+    url: "https://downloads.wordpress.org/plugin/wp-gdpr-compliance.1.4.2.zip"
+
+# Flags CTF
+flag_web: "FLAG{wordpress_lab_pwned}"
+flag_root: "FLAG{r00t_access_granted}"
+
+# Landing page
+landing_enabled: true
