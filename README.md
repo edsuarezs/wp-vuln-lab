@@ -58,7 +58,7 @@ Laboratorio de pentesting automatizado con **Terraform + Ansible** para estudian
 ### 1. Clonar repositorio
 
 ```bash
-git clone https://github.com/edsuarezs-escolme/wp-vuln-lab.git
+git clone https://github.com/edsuarezs/wp-vuln-lab.git
 cd wp-vuln-lab
 ```
 
