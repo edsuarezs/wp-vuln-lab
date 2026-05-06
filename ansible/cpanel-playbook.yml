@@ -1,0 +1,342 @@
+---
+- name: Install vulnerable web app on WordPress Droplet
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Create vulnerable app directory
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - /var/www/html/vuln-app
+        - /var/www/html/vuln-app/uploads
+
+    - name: Create MySQL database for vulnerable app
+      shell: |
+        mysql -u root -e "CREATE DATABASE IF NOT EXISTS vuln_app;"
+        mysql -u root -e "GRANT ALL ON vuln_app.* TO 'wp_user'@'localhost';"
+        mysql -u root vuln_app -e "
+        CREATE TABLE IF NOT EXISTS users (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          username VARCHAR(50),
+          password VARCHAR(255),
+          email VARCHAR(100),
+          role VARCHAR(20) DEFAULT 'user',
+          secret_note TEXT
+        );
+        INSERT IGNORE INTO users (id, username, password, email, role, secret_note) VALUES
+          (1, 'admin', 'admin123', 'admin@vuln-lab.com', 'admin', 'FLAG{sql_injection_master}'),
+          (2, 'john', 'password1', 'john@vuln-lab.com', 'user', 'My bank PIN is 4532'),
+          (3, 'maria', 'letmein', 'maria@vuln-lab.com', 'user', 'VPN credentials: maria/S3cur3!'),
+          (4, 'carlos', 'qwerty', 'carlos@vuln-lab.com', 'moderator', 'SSH key backup in /tmp/keys'),
+          (5, 'student', '12345', 'student@vuln-lab.com', 'user', 'Nothing secret here');
+        CREATE TABLE IF NOT EXISTS comments (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          username VARCHAR(50),
+          comment TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT IGNORE INTO comments (id, username, comment) VALUES
+          (1, 'admin', 'Welcome to our platform!'),
+          (2, 'john', 'Great service, thanks!');
+        CREATE TABLE IF NOT EXISTS secrets (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          title VARCHAR(100),
+          content TEXT
+        );
+        INSERT IGNORE INTO secrets (id, title, content) VALUES
+          (1, 'Root Flag', 'FLAG{database_dumped_successfully}'),
+          (2, 'API Key', 'sk-proj-FAKE-KEY-12345-ABCDE'),
+          (3, 'Server Password', 'r00t_p4ssw0rd_2026');
+        "
+
+    - name: Create vulnerable login page (SQL Injection)
+      copy:
+        dest: /var/www/html/vuln-app/index.php
+        content: |
+          <?php
+          session_start();
+          $error = '';
+
+          if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+              $conn = new mysqli('localhost', 'wp_user', '{{ wp_db_password | default("W0rdPr3ss_s3cur3!") }}', 'vuln_app');
+              $user = $_POST['user'];
+              $pass = $_POST['pass'];
+
+              // VULNERABLE: SQL Injection - No prepared statements
+              $query = "SELECT * FROM users WHERE username='$user' AND password='$pass'";
+              $result = $conn->query($query);
+
+              if ($result && $result->num_rows > 0) {
+                  $row = $result->fetch_assoc();
+                  $_SESSION['authenticated'] = true;
+                  $_SESSION['user'] = $row['username'];
+                  $_SESSION['role'] = $row['role'];
+                  header('Location: /vuln-app/dashboard.php');
+                  exit;
+              } else {
+                  $error = "Invalid credentials for query: $query";
+              }
+              $conn->close();
+          }
+          ?>
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title>SecurePanel Login</title>
+              <style>
+                  body {
+                      font-family: Arial, sans-serif;
+                      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+                      min-height: 100vh;
+                      display: flex;
+                      justify-content: center;
+                      align-items: center;
+                      margin: 0;
+                  }
+                  .login-box {
+                      max-width: 400px;
+                      background: white;
+                      padding: 40px;
+                      border-radius: 10px;
+                      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+                  }
+                  h2 { color: #0f3460; text-align: center; }
+                  input {
+                      width: 100%;
+                      padding: 12px;
+                      margin: 10px 0;
+                      border: 1px solid #ddd;
+                      border-radius: 4px;
+                      box-sizing: border-box;
+                  }
+                  button {
+                      width: 100%;
+                      padding: 12px;
+                      background: #e94560;
+                      color: white;
+                      border: none;
+                      cursor: pointer;
+                      border-radius: 4px;
+                      font-weight: bold;
+                  }
+                  button:hover { background: #c73650; }
+                  .error { color: #e94560; font-size: 13px; margin-top: 10px; word-break: break-all; }
+                  .version { font-size: 11px; color: #999; text-align: center; margin-top: 15px; }
+              </style>
+          </head>
+          <body>
+              <div class="login-box">
+                  <h2>SecurePanel v3.2</h2>
+                  <form method="post">
+                      <input type="text" name="user" placeholder="Username" required>
+                      <input type="password" name="pass" placeholder="Password" required>
+                      <button type="submit">Login</button>
+                  </form>
+                  <?php if ($error): ?>
+                      <div class="error"><?php echo $error; ?></div>
+                  <?php endif; ?>
+                  <div class="version">SecurePanel v3.2.1 - Internal Use Only</div>
+              </div>
+          </body>
+          </html>
+        mode: '0644'
+
+    - name: Create dashboard with XSS vulnerability
+      copy:
+        dest: /var/www/html/vuln-app/dashboard.php
+        content: |
+          <?php
+          session_start();
+          if (!isset($_SESSION['authenticated'])) {
+              header('Location: /vuln-app/index.php');
+              exit;
+          }
+          $conn = new mysqli('localhost', 'wp_user', '{{ wp_db_password | default("W0rdPr3ss_s3cur3!") }}', 'vuln_app');
+
+          // Handle new comment (VULNERABLE: Stored XSS)
+          if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['comment'])) {
+              $comment = $_POST['comment']; // No sanitization!
+              $user = $_SESSION['user'];
+              $conn->query("INSERT INTO comments (username, comment) VALUES ('$user', '$comment')");
+          }
+
+          $comments = $conn->query("SELECT * FROM comments ORDER BY created_at DESC");
+          ?>
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title>SecurePanel Dashboard</title>
+              <style>
+                  body { font-family: Arial; margin: 0; padding: 0; background: #f0f2f5; }
+                  .header { background: #0f3460; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+                  .container { max-width: 900px; margin: 20px auto; padding: 0 20px; }
+                  .box { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                  .box h3 { color: #0f3460; margin-top: 0; }
+                  .comment { padding: 10px; border-bottom: 1px solid #eee; }
+                  .comment-user { font-weight: bold; color: #0f3460; }
+                  .comment-text { margin-top: 5px; }
+                  textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; min-height: 80px; box-sizing: border-box; }
+                  .btn { padding: 10px 20px; background: #e94560; color: white; border: none; border-radius: 4px; cursor: pointer; }
+                  .vulnerable { color: #e94560; font-weight: bold; }
+                  a { color: #0f3460; }
+              </style>
+          </head>
+          <body>
+              <div class="header">
+                  <h2>SecurePanel Dashboard</h2>
+                  <span>Welcome, <?php echo $_SESSION['user']; ?> (<?php echo $_SESSION['role']; ?>) | <a href="/vuln-app/search.php" style="color:white;">Search</a> | <a href="/vuln-app/profile.php" style="color:white;">Profile</a> | <a href="/vuln-app/logout.php" style="color:white;">Logout</a></span>
+              </div>
+
+              <div class="container">
+                  <div class="box">
+                      <h3>Post a Comment</h3>
+                      <form method="POST">
+                          <textarea name="comment" placeholder="Write a comment..."></textarea><br>
+                          <button type="submit" class="btn">Post Comment</button>
+                      </form>
+                  </div>
+
+                  <div class="box">
+                      <h3>Comments</h3>
+                      <?php while ($row = $comments->fetch_assoc()): ?>
+                          <div class="comment">
+                              <span class="comment-user"><?php echo $row['username']; ?></span>
+                              <span style="font-size:11px;color:#999;"> - <?php echo $row['created_at']; ?></span>
+                              <div class="comment-text"><?php echo $row['comment']; ?></div>
+                          </div>
+                      <?php endwhile; ?>
+                  </div>
+              </div>
+          </body>
+          </html>
+          <?php $conn->close(); ?>
+        mode: '0644'
+
+    - name: Create search page (Reflected XSS)
+      copy:
+        dest: /var/www/html/vuln-app/search.php
+        content: |
+          <?php session_start(); ?>
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title>Search - SecurePanel</title>
+              <style>
+                  body { font-family: Arial; margin: 0; padding: 0; background: #f0f2f5; }
+                  .header { background: #0f3460; color: white; padding: 15px 30px; }
+                  .container { max-width: 900px; margin: 20px auto; padding: 0 20px; }
+                  .box { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                  input[type=text] { width: 70%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+                  .btn { padding: 10px 20px; background: #e94560; color: white; border: none; border-radius: 4px; cursor: pointer; }
+              </style>
+          </head>
+          <body>
+              <div class="header"><h2>SecurePanel - Search</h2></div>
+              <div class="container">
+                  <div class="box">
+                      <h3>Search Users</h3>
+                      <form method="GET">
+                          <input type="text" name="q" placeholder="Search..." value="<?php echo $_GET['q'] ?? ''; ?>">
+                          <button type="submit" class="btn">Search</button>
+                      </form>
+                      <?php if (isset($_GET['q']) && $_GET['q'] !== ''): ?>
+                          <h4>Results for: <?php echo $_GET['q']; ?></h4>
+                          <?php
+                          $conn = new mysqli('localhost', 'wp_user', '{{ wp_db_password | default("W0rdPr3ss_s3cur3!") }}', 'vuln_app');
+                          $q = $_GET['q'];
+                          // VULNERABLE: SQL Injection in search
+                          $result = $conn->query("SELECT id, username, email, role FROM users WHERE username LIKE '%$q%' OR email LIKE '%$q%'");
+                          if ($result && $result->num_rows > 0):
+                              while ($row = $result->fetch_assoc()):
+                          ?>
+                              <p><strong><?php echo $row['username']; ?></strong> - <?php echo $row['email']; ?> (<?php echo $row['role']; ?>)</p>
+                          <?php endwhile; else: ?>
+                              <p>No results found.</p>
+                          <?php endif; $conn->close(); ?>
+                      <?php endif; ?>
+                  </div>
+                  <p><a href="/vuln-app/dashboard.php">Back to Dashboard</a></p>
+              </div>
+          </body>
+          </html>
+        mode: '0644'
+
+    - name: Create profile page (IDOR vulnerability)
+      copy:
+        dest: /var/www/html/vuln-app/profile.php
+        content: |
+          <?php
+          session_start();
+          $conn = new mysqli('localhost', 'wp_user', '{{ wp_db_password | default("W0rdPr3ss_s3cur3!") }}', 'vuln_app');
+
+          // VULNERABLE: IDOR - can access any user profile by changing id
+          $id = $_GET['id'] ?? 1;
+          $result = $conn->query("SELECT * FROM users WHERE id=$id");
+          $user = $result ? $result->fetch_assoc() : null;
+          $conn->close();
+          ?>
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title>Profile - SecurePanel</title>
+              <style>
+                  body { font-family: Arial; margin: 0; padding: 0; background: #f0f2f5; }
+                  .header { background: #0f3460; color: white; padding: 15px 30px; }
+                  .container { max-width: 900px; margin: 20px auto; padding: 0 20px; }
+                  .box { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                  .secret { background: #fff3cd; padding: 10px; border-left: 4px solid #ffc107; margin-top: 10px; }
+              </style>
+          </head>
+          <body>
+              <div class="header"><h2>SecurePanel - User Profile</h2></div>
+              <div class="container">
+                  <?php if ($user): ?>
+                  <div class="box">
+                      <h3>Profile: <?php echo htmlspecialchars($user['username']); ?></h3>
+                      <p><strong>Email:</strong> <?php echo htmlspecialchars($user['email']); ?></p>
+                      <p><strong>Role:</strong> <?php echo htmlspecialchars($user['role']); ?></p>
+                      <div class="secret">
+                          <strong>Secret Note:</strong> <?php echo htmlspecialchars($user['secret_note']); ?>
+                      </div>
+                  </div>
+                  <?php else: ?>
+                      <div class="box"><p>User not found.</p></div>
+                  <?php endif; ?>
+                  <p>
+                      <a href="/vuln-app/profile.php?id=1">User 1</a> |
+                      <a href="/vuln-app/profile.php?id=2">User 2</a> |
+                      <a href="/vuln-app/profile.php?id=3">User 3</a> |
+                      <a href="/vuln-app/profile.php?id=4">User 4</a> |
+                      <a href="/vuln-app/profile.php?id=5">User 5</a>
+                  </p>
+                  <p><a href="/vuln-app/dashboard.php">Back to Dashboard</a></p>
+              </div>
+          </body>
+          </html>
+        mode: '0644'
+
+    - name: Create logout script
+      copy:
+        dest: /var/www/html/vuln-app/logout.php
+        content: |
+          <?php
+          session_start();
+          session_destroy();
+          header('Location: /vuln-app/index.php');
+          ?>
+        mode: '0644'
+
+    - name: Create flag file
+      copy:
+        dest: /var/www/html/vuln-app/flag.txt
+        content: "FLAG{vuln_app_hacked}"
+        mode: '0644'
+
+  handlers:
+    - name: restart apache
+      service:
+        name: apache2
+        state: restarted
