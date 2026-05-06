@@ -6,45 +6,45 @@ Laboratorio de pentesting automatizado con **Terraform + Ansible** para estudian
 
 ```
 ┌─────────────────────────────────────────────────┐
-│              DigitalOcean Droplet                │
-│              Ubuntu 22.04 LTS                    │
-│                                                  │
+│              DigitalOcean Droplet               │
+│              Ubuntu 22.04 LTS                   │
+│                                                 │
 │  ┌─────────────────┐  ┌──────────────────────┐  │
 │  │   WordPress 6.x │  │   SecurePanel v3.2   │  │
-│  │   /wordpress     │  │   /vuln-app          │  │
-│  │                  │  │                      │  │
-│  │ • Enumeración    │  │ • SQL Injection      │  │
-│  │ • XML-RPC        │  │ • Stored XSS         │  │
-│  │ • WP GDPR 1.4.2  │  │ • Reflected XSS      │  │
-│  │ • Flag.txt       │  │ • IDOR               │  │
+│  │   /wordpress     │  │   /vuln-app         │  │
+│  │                  │  │                     │  │
+│  │ • Enumeración    │  │ • SQL Injection     │  │
+│  │ • XML-RPC        │  │ • Stored XSS        │  │
+│  │ • WP GDPR 1.4.2  │  │ • Reflected XSS     │  │
+│  │ • Flag.txt       │  │ • IDOR              │  │
 │  └─────────────────┘  └──────────────────────┘  │
-│                                                  │
+│                                                 │
 │  Apache 2.4 · PHP 8.1 · MySQL 8.0               │
 └─────────────────────────────────────────────────┘
 ```
 
 ## Vulnerabilidades
 
-| # | Tipo | Ubicación | Nivel | CVSS |
-|---|------|-----------|-------|------|
-| 1 | Enumeración de usuarios | `/wordpress/wp-json/wp/v2/users` | Básico | 5.3 |
-| 2 | Acceso a archivos sensibles | `/wordpress/flag.txt` | Básico | 7.5 |
-| 3 | XML-RPC Brute Force | `/wordpress/xmlrpc.php` | Intermedio | 6.5 |
-| 4 | Plugin vulnerable (WP GDPR 1.4.2) | WordPress plugins | Intermedio | 8.2 |
-| 5 | SQL Injection (Login Bypass) | `/vuln-app/index.php` | Intermedio | 9.8 |
-| 6 | Stored XSS | `/vuln-app/dashboard.php` | Intermedio | 6.1 |
-| 7 | Reflected XSS | `/vuln-app/search.php` | Básico | 6.1 |
-| 8 | IDOR (Insecure Direct Object Reference) | `/vuln-app/profile.php?id=` | Básico | 6.5 |
+| #   | Tipo                                    | Ubicación                        | Nivel      | CVSS |
+| --- | --------------------------------------- | -------------------------------- | ---------- | ---- |
+| 1   | Enumeración de usuarios                 | `/wordpress/wp-json/wp/v2/users` | Básico     | 5.3  |
+| 2   | Acceso a archivos sensibles             | `/wordpress/flag.txt`            | Básico     | 7.5  |
+| 3   | XML-RPC Brute Force                     | `/wordpress/xmlrpc.php`          | Intermedio | 6.5  |
+| 4   | Plugin vulnerable (WP GDPR 1.4.2)       | WordPress plugins                | Intermedio | 8.2  |
+| 5   | SQL Injection (Login Bypass)            | `/vuln-app/index.php`            | Intermedio | 9.8  |
+| 6   | Stored XSS                              | `/vuln-app/dashboard.php`        | Intermedio | 6.1  |
+| 7   | Reflected XSS                           | `/vuln-app/search.php`           | Básico     | 6.1  |
+| 8   | IDOR (Insecure Direct Object Reference) | `/vuln-app/profile.php?id=`      | Básico     | 6.5  |
 
 ## Flags CTF
 
-| Flag | Ubicación | Cómo obtenerla |
-|------|-----------|----------------|
-| `FLAG{wordpress_lab_pwned}` | `/wordpress/flag.txt` | Acceso directo por HTTP |
-| `FLAG{vuln_app_hacked}` | `/vuln-app/flag.txt` | Acceso directo por HTTP |
-| `FLAG{sql_injection_master}` | BD `vuln_app` → tabla `users` id=1 | SQL Injection o IDOR |
-| `FLAG{database_dumped_successfully}` | BD `vuln_app` → tabla `secrets` id=1 | SQL Injection (UNION) |
-| `FLAG{r00t_access_granted}` | `/root/root_flag.txt` | Escalada de privilegios |
+| Flag                                 | Ubicación                            | Cómo obtenerla          |
+| ------------------------------------ | ------------------------------------ | ----------------------- |
+| `FLAG{wordpress_lab_pwned}`          | `/wordpress/flag.txt`                | Acceso directo por HTTP |
+| `FLAG{vuln_app_hacked}`              | `/vuln-app/flag.txt`                 | Acceso directo por HTTP |
+| `FLAG{sql_injection_master}`         | BD `vuln_app` → tabla `users` id=1   | SQL Injection o IDOR    |
+| `FLAG{database_dumped_successfully}` | BD `vuln_app` → tabla `secrets` id=1 | SQL Injection (UNION)   |
+| `FLAG{r00t_access_granted}`          | `/root/root_flag.txt`                | Escalada de privilegios |
 
 ## Requisitos
 
@@ -94,24 +94,24 @@ ansible-playbook -i inventory.ini playbook.yml
 
 ### 5. Acceder al lab
 
-| Servicio | URL |
-|----------|-----|
-| Landing | `http://{IP}` |
-| WordPress | `http://{IP}/wordpress` |
+| Servicio        | URL                              |
+| --------------- | -------------------------------- |
+| Landing         | `http://{IP}`                    |
+| WordPress       | `http://{IP}/wordpress`          |
 | WordPress Admin | `http://{IP}/wordpress/wp-admin` |
-| SecurePanel | `http://{IP}/vuln-app` |
+| SecurePanel     | `http://{IP}/vuln-app`           |
 
 ## Credenciales
 
-| Servicio | Usuario | Contraseña | Rol |
-|----------|---------|------------|-----|
-| WordPress | `admin` | `admin123` | Administrator |
-| WordPress | `student` | `12345` | Subscriber |
-| SecurePanel | `admin` | `admin123` | admin |
-| SecurePanel | `john` | `password1` | user |
-| SecurePanel | `maria` | `letmein` | user |
-| SecurePanel | `carlos` | `qwerty` | moderator |
-| SecurePanel | `student` | `12345` | user |
+| Servicio    | Usuario   | Contraseña  | Rol           |
+| ----------- | --------- | ----------- | ------------- |
+| WordPress   | `admin`   | `admin123`  | Administrator |
+| WordPress   | `student` | `12345`     | Subscriber    |
+| SecurePanel | `admin`   | `admin123`  | admin         |
+| SecurePanel | `john`    | `password1` | user          |
+| SecurePanel | `maria`   | `letmein`   | user          |
+| SecurePanel | `carlos`  | `qwerty`    | moderator     |
+| SecurePanel | `student` | `12345`     | user          |
 
 ## Guía de explotación
 
@@ -216,7 +216,7 @@ terraform destroy
 
 ## Autor
 
-Edward Suárez — Pool DevOps / Escuela DevOps
+Edward Suárez - instagram: [@distopia.personal](https://www.instagram.com/distopia.personal) - GitHub: [edsuarezs](https://github.com/edsuarezs)
 
 ## Licencia
 
