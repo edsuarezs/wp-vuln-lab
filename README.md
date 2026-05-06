@@ -11,12 +11,12 @@ Laboratorio de pentesting automatizado con **Terraform + Ansible** para estudian
 │                                                 │
 │  ┌─────────────────┐  ┌──────────────────────┐  │
 │  │   WordPress 6.x │  │   SecurePanel v3.2   │  │
-│  │   /wordpress     │  │   /vuln-app         │  │
-│  │                  │  │                     │  │
-│  │ • Enumeración    │  │ • SQL Injection     │  │
-│  │ • XML-RPC        │  │ • Stored XSS        │  │
-│  │ • WP GDPR 1.4.2  │  │ • Reflected XSS     │  │
-│  │ • Flag.txt       │  │ • IDOR              │  │
+│  │   /wordpress    │  │   /vuln-app          │  │
+│  │                 │  │                      │  │
+│  │ • Enumeración   │  │ • SQL Injection      │  │
+│  │ • XML-RPC       │  │ • Stored XSS         │  │
+│  │ • WP GDPR 1.4.2 │  │ • Reflected XSS      │  │
+│  │ • Flag.txt      │  │ • IDOR               │  │
 │  └─────────────────┘  └──────────────────────┘  │
 │                                                 │
 │  Apache 2.4 · PHP 8.1 · MySQL 8.0               │
